@@ -1,0 +1,31 @@
+services:
+  adwa:
+    image: ghcr.io/justcarver/adwa:${ADWA_TAG:?Set ADWA_TAG to a published image tag}
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${ADWA_BIND_ADDRESS:-127.0.0.1}:${ADWA_PORT:-3000}:3000"
+    environment:
+      ADWA_MEDIA_QUOTA_MIB: "${ADWA_MEDIA_QUOTA_MIB:-0}"
+      ADWA_ALLOW_SIGNUP: "${ADWA_ALLOW_SIGNUP:-false}"
+      ADWA_SECURE_COOKIES: "${ADWA_SECURE_COOKIES:-false}"
+      ADWA_AI_MODE: "${ADWA_AI_MODE:-disabled}"
+      ADWA_AI_BASE_URL: "${ADWA_AI_BASE_URL:-}"
+      ADWA_AI_API_KEY: "${ADWA_AI_API_KEY:-}"
+      ADWA_AI_MODEL: "${ADWA_AI_MODEL:-}"
+      ADWA_AI_VISION_ENABLED: "${ADWA_AI_VISION_ENABLED:-false}"
+      ADWA_AI_VIDEO_ENABLED: "${ADWA_AI_VIDEO_ENABLED:-false}"
+      ADWA_AI_TRANSCRIPTION_MODEL: "${ADWA_AI_TRANSCRIPTION_MODEL:-}"
+      ADWA_AI_MAX_OUTPUT_TOKENS: "${ADWA_AI_MAX_OUTPUT_TOKENS:-4000}"
+      ADWA_AI_DAILY_LIMIT: "${ADWA_AI_DAILY_LIMIT:-20}"
+      ADWA_AI_USER_DAILY_LIMIT: "${ADWA_AI_USER_DAILY_LIMIT:-5}"
+      ADWA_AI_TIMEOUT_MS: "${ADWA_AI_TIMEOUT_MS:-90000}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - adwa-data:/app/data
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  adwa-data:

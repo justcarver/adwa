@@ -4,7 +4,7 @@ ADWA is a self-hosted workout app with private accounts, a common exercise catal
 
 Each installation has its own address, accounts and data.
 
-[Run locally](#run-locally) · [Screenshots](#screenshots) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Registry images](#install-from-github-container-registry) · [Run locally](#run-locally) · [Screenshots](#screenshots) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ![ADWA desktop interface](docs/release/screenshots/adwa-1440.png)
 
@@ -41,7 +41,42 @@ ADWA_ALLOW_SIGNUP=true npm start
 
 Each account has its own private library. Return the setting to `false` when additional registration is no longer needed. Profiles currently support a display name; email changes and password recovery are not part of this increment.
 
+## Install from GitHub Container Registry
+
+Check [Releases](https://github.com/justcarver/adwa/releases) for published versions and the [package page](https://github.com/justcarver/adwa/pkgs/container/adwa) for available tags. Until the first images are public, use the [source build](#run-with-docker-compose). The tags below are examples. Each published tag selects Linux AMD64 or ARM64 automatically.
+
+| Channel | Standard | With ffmpeg and yt-dlp |
+| --- | --- | --- |
+| Pinned beta | `0.1.0-beta.1` | `0.1.0-beta.1-video` |
+| Latest beta | `beta` | `beta-video` |
+| Pinned stable | `0.1.0` | `0.1.0-video` |
+| Latest stable | `latest` | `latest-video` |
+
+For a new installation, download the release source, open its directory and choose one tag. Pin a version for predictable upgrades. For example, after the first beta images are published:
+
+```sh
+cp .env.example .env
+echo 'ADWA_TAG=0.1.0-beta.1' >> .env
+echo 'COMPOSE_FILE=compose.registry.yaml' >> .env
+docker compose pull
+docker compose up -d --no-build --wait
+docker compose exec adwa cat /app/data/setup-code.txt
+```
+
+Open <http://localhost:3000> and enter the private code. Skip the code command for existing installations. To switch from a source build, keep your current directory, Compose project name, volume and `.env`. Add or edit the two settings above without copying over your configuration.
+
+For video, choose the matching `-video` tag, set `ADWA_AI_VIDEO_ENABLED=true` and configure the [transcription provider](#import-workouts). Pull and start again. Switching back requires setting the flag to `false` and selecting the standard tag. To pull either image directly:
+
+```sh
+docker pull ghcr.io/justcarver/adwa:0.1.0-beta.1
+docker pull ghcr.io/justcarver/adwa:0.1.0-beta.1-video
+```
+
+Before upgrading, sync devices, record the current version and [back up the volume](#backup-and-restore). Update `ADWA_TAG`, run `docker compose pull` and `docker compose up -d --no-build --wait`, then check sign-in, history and images. For rollback, stop writes, preserve the newer volume, select the previous version and restore its matching backup into an empty volume before starting. Never delete the only copy of your data.
+
 ## Run with Docker Compose
+
+To build from source, leave `COMPOSE_FILE` unset.
 
 ```sh
 cp .env.example .env
@@ -145,7 +180,7 @@ For cloud mode, set `ADWA_AI_MODE=cloud`, an HTTPS `ADWA_AI_BASE_URL`, `ADWA_AI_
 
 Photo import accepts one PNG/JPEG/WebP up to 5 MB. Enable `ADWA_AI_VISION_ENABLED=true` only for a vision-capable model. Images are checked by signature and size, not fully decoded on the server.
 
-Video import accepts public HTTPS YouTube, Instagram, TikTok, and Vimeo links to clips up to five minutes/25 MB. Enable `ADWA_AI_VIDEO_ENABLED=true` and set `ADWA_AI_TRANSCRIPTION_MODEL`. The **same configured provider endpoint** must support both `/audio/transcriptions` and chat completions; a text/vision server alone does not imply transcription support. Compose installs ffmpeg and yt-dlp from Alpine only when video is enabled. Direct Node installs need these tools on `PATH`. No cookies or sign-in credentials are used for videos. Downloads pass through a per-import public-address filtering proxy; temporary clips/audio are deleted after processing. Site restrictions and upstream extractor changes can prevent a download. Paste a transcript with its source URL or use screenshots when a clip is unavailable.
+Video import accepts public HTTPS YouTube, Instagram, TikTok, and Vimeo links to clips up to five minutes/25 MB. Enable `ADWA_AI_VIDEO_ENABLED=true` and set `ADWA_AI_TRANSCRIPTION_MODEL`. The **same configured provider endpoint** must support both `/audio/transcriptions` and chat completions; a text/vision server alone does not imply transcription support. Source builds with Compose install ffmpeg and yt-dlp from Alpine only when video is enabled. Direct Node installs need these tools on `PATH`. No cookies or sign-in credentials are used for videos. Downloads pass through a per-import public-address filtering proxy; temporary clips/audio are deleted after processing. Site restrictions and upstream extractor changes can prevent a download. Paste a transcript with its source URL or use screenshots when a clip is unavailable.
 
 Video extraction uses spoken audio, so movements or measurements shown only on screen can be missed. Review them against the source or import a screenshot. A video extraction reserves **two** provider requests, one for transcription and one for extraction; other AI extractions reserve one. No automatic retry or background enrichment runs. Already-started requests can still count when a preview is cancelled.
 

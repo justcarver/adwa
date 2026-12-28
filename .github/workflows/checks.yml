@@ -3,6 +3,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  release:
+    types: [published]
+
+concurrency:
+  group: adwa-${{ github.event_name == 'release' && 'release' || github.run_id }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -25,12 +31,23 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: docker compose config --quiet
+      - name: Compare registry and source settings
+        run: |
+          for variant in standard video; do
+            export ADWA_AI_VIDEO_ENABLED=false ADWA_TAG=beta
+            if [[ "$variant" == video ]]; then
+              export ADWA_AI_VIDEO_ENABLED=true ADWA_TAG=beta-video
+            fi
+            diff <(docker compose config --format json | jq -S 'del(.services.adwa.build)') \
+              <(docker compose -f compose.registry.yaml config --format json | jq -S 'del(.services.adwa.image)')
+          done
 
   container:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
       matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
         video: ["false", "true"]
     env:
       ADWA_AI_VIDEO_ENABLED: ${{ matrix.video }}
@@ -38,7 +55,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: docker compose build --pull adwa
+      - name: Build one native image
+        run: |
+          docker compose build --pull --provenance=false adwa
+          image="$(docker compose config --images)"
+          archive_tag="adwa-test:${RUNNER_ARCH,,}-$ADWA_AI_VIDEO_ENABLED"
+          docker tag "$image" "$archive_tag"
+          docker save "$archive_tag" -o "$RUNNER_TEMP/image.tar"
+      - name: Scan the exact image archive
+        run: |
+          docker run --rm -v "$RUNNER_TEMP/image.tar:/image.tar:ro" \
+            docker.io/aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --input /image.tar --scanners vuln --severity HIGH,CRITICAL --exit-code 1
       - name: Check installed tools and video conversion
         run: |
           image="$(docker compose config --images)"
@@ -50,3 +78,66 @@ jobs:
             docker run --rm --network none "$image" sh -c '! command -v ffmpeg || exit 1; ! command -v yt-dlp || exit 1; ! command -v python3'
           fi
           bash tools/restore-smoke.sh "$image"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'release'
+        with:
+          name: image-${{ runner.arch }}-${{ matrix.video }}
+          path: ${{ runner.temp }}/image.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'release' && github.repository == 'justcarver/adwa'
+    needs: [test, container]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/justcarver/adwa
+      TAG: ${{ github.event.release.tag_name }}
+      PRERELEASE: ${{ github.event.release.prerelease }}
+    steps:
+      - name: Validate release and select channel
+        run: |
+          if [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ && "$PRERELEASE" == true ]]; then
+            echo CHANNEL=beta >> "$GITHUB_ENV"
+          elif [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$PRERELEASE" == false ]]; then
+            echo CHANNEL=latest >> "$GITHUB_ENV"
+          else
+            echo "Expected a vX.Y.Z release or vX.Y.Z-beta.N prerelease" >&2
+            exit 1
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: image-*
+          path: images
+      - name: Publish tested images and multi-platform indexes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          version="${TAG#v}"
+          for video in false true; do
+            suffix=""
+            if [[ "$video" == true ]]; then suffix="-video"; fi
+            refs=()
+            for arch in X64 ARM64; do
+              expected=amd64
+              if [[ "$arch" == ARM64 ]]; then expected=arm64; fi
+              archive="images/image-$arch-$video/image.tar"
+              local_id="adwa-test:${arch,,}-$video"
+              docker load -i "$archive"
+              test "$(docker image inspect -f '{{.Architecture}}' "$local_id")" = "$expected"
+              ref="$IMAGE:$version$suffix-$expected"
+              docker tag "$local_id" "$ref"
+              docker push "$ref"
+              refs+=("$ref")
+            done
+            docker buildx imagetools create -t "$IMAGE:$version$suffix" "${refs[@]}"
+          done
+          for suffix in "" "-video"; do
+            docker buildx imagetools create -t "$IMAGE:$CHANNEL$suffix" "$IMAGE:$version$suffix"
+          done

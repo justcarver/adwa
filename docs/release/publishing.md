@@ -1,0 +1,7 @@
+# Publishing ADWA images
+
+1. Review the exact commit on main, including dependency licenses, source availability and all CI checks. Confirm private vulnerability reporting is enabled. Keep the repository and package linked and allow Actions to write the package.
+2. Publish a GitHub prerelease with a new tag such as `v0.1.0-beta.1`, or a stable release such as `v0.1.0`. Only publish the newest version of a channel. Publishing moves that channel's aliases. Do not reuse tags. A branch push, bare tag push or draft release does not publish images.
+3. Watch App checks. Both Node versions and all four native container jobs must pass. Each container job checks restoration and scans the saved image with Trivy. High or critical findings block publishing. Fix the build and rerun checks before announcing. Review the scanner digest regularly.
+4. The publish job loads the scanned archives, pushes architecture tags to GHCR and creates both multi-platform tags. Verify the version and channel indexes for both variants with `docker buildx imagetools inspect ghcr.io/justcarver/adwa:TAG`. Each should include linux/amd64 and linux/arm64.
+5. On first publication, confirm package visibility is public. From a signed-out environment, pull both versioned images and test [registry setup](../../README.md#install-from-github-container-registry). Announce only after anonymous pulls work. If publication fails, check for partial tags before retrying.
