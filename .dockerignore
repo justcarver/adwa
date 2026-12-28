@@ -1,0 +1,17 @@
+.git
+.agents
+.codex
+.aws
+node_modules
+data
+.env
+tests
+tools
+docs
+*.log
+
+.env.*
+adwa-interest*.csv
+adwa-backup*.tar.gz
+*.sqlite*
+**/setup-code.txt

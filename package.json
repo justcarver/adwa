@@ -1,0 +1,24 @@
+{
+  "name": "adwa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Another Damned Workout App — a self-hosted workout library",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test tests/*.test.js",
+    "test:browser": "node tools/browser-smoke.mjs",
+    "test:imports": "node tools/imports-smoke.mjs",
+    "test:import-metrics": "node tools/import-metrics-smoke.mjs",
+    "test:training": "node tools/training-smoke.mjs",
+    "test:interval": "node tools/interval-smoke.mjs",
+    "test:offline": "node tests/offline-browser.mjs",
+    "test:pwa": "node tools/pwa-smoke.mjs",
+    "check": "node tools/check.mjs"
+  },
+  "license": "AGPL-3.0-only"
+}

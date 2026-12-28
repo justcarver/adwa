@@ -1,0 +1,48 @@
+// Real browser regression: metric review/commit and stale account forms.
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {once} from 'node:events';
+import {createApp} from '../server/app.js';
+import {openBrowser} from './browser.mjs';
+const dir=await mkdtemp(join(tmpdir(),'adwa-ui-metrics-'));
+const app=createApp({dataDir:dir,allowSignup:true});let browser;
+try{
+  app.server.listen(0,'127.0.0.1');await once(app.server,'listening');
+  browser=await openBrowser();const{send,evaluate,until}=browser;
+  const click=s=>evaluate(`document.querySelector(${JSON.stringify(s)}).click()`);
+  const fill=(s,v)=>evaluate(`document.querySelector(${JSON.stringify(s)}).value=${JSON.stringify(v)}`);
+  const submit=s=>evaluate(`document.querySelector(${JSON.stringify(s)}).requestSubmit()`);
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await send('Page.navigate',{url:`http://127.0.0.1:${app.server.address().port}`});
+  await until('document.querySelector("#auth-form [name=displayName]")');
+  await fill('#auth-form [name=displayName]','Metrics Alice');await fill('#auth-form [name=email]','alice@metric.test');await fill('#auth-form [name=password]','a-long-metrics-password');await submit('#auth-form');
+  await until('document.querySelectorAll(".exercise-card").length===32');
+  const nav=await evaluate(`[...document.querySelectorAll('.sidebar .nav-item')].map(n=>{const r=n.getBoundingClientRect();return {name:n.dataset.view,x:r.x,y:r.y,right:r.right,width:r.width,height:r.height,visible:getComputedStyle(n).display!=='none'}})`);
+  assert.equal(nav.length,6);assert(nav.every(n=>n.visible&&n.x>=0&&n.right<=390&&n.width>0&&n.height>0));assert.equal(new Set(nav.map(n=>n.y)).size,2);
+  await evaluate(`window.originalFetch=window.fetch;window.requests=[];window.fetch=(path,options={})=>{window.requests.push({path,owner:new Headers(options.headers).get('X-ADWA-Owner')});return originalFetch(path,options)}`);
+  await click('[data-action=import]');await until('document.querySelector("#import-source-form")');await click('[data-import-kind=text]');
+  await fill('#import-text',JSON.stringify({name:'Imported distance plan',items:[{name:'Park loop',activityType:'walk',sets:1,durationSeconds:1200,distanceMeters:2000,steps:2600}]}));
+  await submit('#import-source-form');await until('document.querySelector("#import-review-form")');
+  assert.equal(await evaluate('document.querySelector("[data-import-index] [name=activityType]").value'),'walk');
+  assert.equal(await evaluate('document.querySelector("[data-import-index] [name=distanceMeters]").value'),'2000');assert.equal(await evaluate('document.querySelector("[data-import-index] [name=steps]").value'),'2600');
+  await fill('[data-import-index] [name=distanceMeters]','2500');await fill('[data-import-index] [name=steps]','3100');await fill('[data-import-index] [name=activityType]','run');
+  await click('[data-import-action=add]');await click('[data-import-action=remove][data-index="1"]');
+  assert.equal(await evaluate('document.querySelector("[data-import-index] [name=distanceMeters]").value'),'2500');assert.equal(await evaluate('document.querySelector("[data-import-index] [name=activityType]").value'),'run');
+  assert.equal(await evaluate('document.querySelector("#modal").scrollWidth<=document.querySelector("#modal").clientWidth'),true);
+  await submit('#import-review-form');await until('!document.querySelector("#modal").open && document.querySelector(".routine-card")');
+  const saved=await evaluate(`originalFetch('/api/routines').then(r=>r.json()).then(d=>d.routines.find(r=>r.name==='Imported distance plan'))`);
+  assert.equal(saved.items[0].distanceMeters,2500);assert.equal(saved.items[0].steps,3100);assert.equal(saved.items[0].exercise.activityType,'run');
+  const owner=await evaluate(`originalFetch('/api/me').then(r=>r.json()).then(d=>d.user.id)`);
+  assert(await evaluate(`requests.some(r=>r.path==='/api/imports/commit')`));
+  assert(await evaluate(`requests.filter(r=>String(r.path).startsWith('/api/imports')).every(r=>r.owner===${JSON.stringify(owner)})`));
+  await click('[data-action=profile]');await fill('#profile-form [name=displayName]','Should not change Bob');
+  const bob=await evaluate(`originalFetch('/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({displayName:'Metrics Bob',email:'bob@metric.test',password:'another-long-test-password'})}).then(r=>r.json())`);
+  assert(bob.user);await submit('#profile-form');await until('document.querySelector("#profile-form .form-error")?.textContent');
+  assert.equal(await evaluate(`originalFetch('/api/me').then(r=>r.json()).then(d=>d.user.displayName)`),'Metrics Bob');
+  assert(await evaluate(`requests.some(r=>r.path==='/api/me')`));
+  assert(await evaluate(`requests.filter(r=>r.path==='/api/me').every(r=>r.owner===${JSON.stringify(owner)})`));
+  assert.deepEqual(browser.errors.filter(error=>!/^Failed to load resource: the server responded with a status of 403/.test(error)),[], 'only the expected owner-mismatch rejection is logged');
+  console.log(JSON.stringify({ok:true,mobileNav:nav.map(n=>n.name),import:{distanceMeters:saved.items[0].distanceMeters,steps:saved.items[0].steps,activityType:saved.items[0].exercise.activityType},ownerHeader:true,crossAccountProfileProtected:true}));
+}finally{await browser?.close();await app.close();await rm(dir,{recursive:true,force:true});}

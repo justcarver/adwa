@@ -1,0 +1,172 @@
+/* Starter library and deliberate import/review workflows. */
+.intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-shrink: 0;
+  max-width: 100%;
+}
+.section-heading .section-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.restore-starter { font-size: 11px; }
+.starter-tag {
+  background: #d3f46b16;
+  color: var(--accent);
+  border: 1px solid #68763f;
+}
+.technique-link { color: var(--accent); margin-bottom: 16px; }
+.lineup-item .technique-link { font-size: 12px; margin: 12px 0 0; }
+.import-loading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 32px;
+  color: var(--muted);
+}
+.import-source-content { min-width: 0; }
+.import-provider {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin: 25px 30px 23px;
+  padding: 16px 18px;
+  background: #272f20;
+}
+.import-provider-title { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.import-provider-title strong { font-size: 13px; font-weight: 600; }
+.status-dot.status-off { background: #89927b; }
+.import-model {
+  font-size: 11px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.import-provider p { font-size: 12px; color: #c5cdbb; margin-top: 8px; }
+.import-provider .field-help { font-size: 11px; margin: 9px 0 0; color: var(--muted); }
+.import-config { margin-top: 12px; border-top: 1px solid #414c35; padding-top: 10px; }
+.import-config summary { cursor: pointer; color: var(--accent); font-size: 11px; }
+.import-config p { line-height: 1.7; }
+.import-config code { color: var(--text); font-size: 11px; overflow-wrap: anywhere; }
+.import-tabs { display: flex; gap: 7px; padding: 0 30px; }
+.import-tabs button {
+  flex: 1;
+  min-height: 42px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: #252b21;
+  color: var(--muted);
+  font-size: 12px;
+}
+.import-tabs button.active { border-color: var(--accent); color: var(--accent); background: #d3f46b0c; }
+.import-tabs button:hover:not(:disabled) { background: #35402a; }
+.import-source-form { padding-top: 23px; }
+.import-source-form textarea { min-height: 180px; }
+.import-source-form .field-help { margin-top: -5px; margin-bottom: 22px; line-height: 1.7; }
+.import-photo { margin-bottom: 12px; }
+.import-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 17px;
+  margin: 24px 0 13px;
+  border: 1px solid #536340;
+  border-radius: 7px;
+  background: #2e3826;
+  cursor: pointer;
+}
+.import-consent input[type=checkbox] {
+  appearance: auto;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+.import-consent span { font-size: 12px; color: #e0e7d6; line-height: 1.7; }
+.import-notice {
+  margin: 16px 0 23px;
+  padding: 15px 17px;
+  background: #d3f46b0a;
+  border: 1px solid #596640;
+  border-radius: 6px;
+  color: #d5dfc7;
+  font-size: 12px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.import-notice strong { color: var(--text); font-weight: 600; }
+.import-notice ul { padding-left: 18px; margin: 8px 0 0; }
+.import-working { display: flex; align-items: center; gap: 16px; margin: 24px 0; color: var(--muted); }
+.import-working .spinner { flex-shrink: 0; }
+.import-working strong { color: var(--text); font-size: 13px; }
+.import-working p { margin-top: 5px; font-size: 11px; line-height: 1.7; }
+.import-review-intro { font-size: 13px; color: var(--muted); line-height: 1.8; margin-bottom: 25px; }
+.import-item {
+  position: relative;
+  border: 1px solid #454e39;
+  border-radius: 8px;
+  margin: 18px 0 23px;
+  padding: 20px 18px 4px;
+  min-width: 0;
+}
+.import-item > legend {
+  max-width: calc(100% - 105px);
+  padding: 0 8px 0 0;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.import-item > legend .item-number { margin-right: 6px; }
+.import-item-tools { display: flex; position: absolute; right: 9px; top: -28px; gap: 0; background: #242820; }
+.import-item-tools .icon-button { width: 31px; height: 31px; }
+.import-item .reuse-note { margin: -8px 0 20px; line-height: 1.7; }
+.import-item .prescription-grid { gap: 12px; }
+.import-movement-details { margin-bottom: 22px; }
+.import-movement-details summary { color: var(--accent); font-size: 12px; cursor: pointer; padding: 1px 0 14px; }
+.import-movement-details[open] summary { margin-bottom: 4px; }
+.import-movement-details textarea { min-height: 100px; }
+.import-review-form > .builder-heading { margin-top: 30px; }
+.import-save-summary { margin-top: 20px; line-height: 1.8; }
+.import-review-form .form-error { margin-top: 16px; }
+
+@media (max-width: 1200px) {
+  .intro-actions { flex-direction: column; align-items: stretch; }
+  .intro-actions .button { justify-content: center; }
+}
+@media (max-width: 820px) {
+  .intro-actions { flex-direction: row; justify-content: flex-start; }
+  .page-intro { flex-wrap: wrap; }
+  .section-heading { flex-wrap: wrap; gap: 10px; }
+  .section-heading .section-tools { justify-content: flex-start; }
+}
+@media (max-width: 580px) {
+  .intro-actions { width: 100%; gap: 8px; }
+  .intro-actions .button { flex: 1; min-width: 0; font-size: 11px; padding-inline: 11px; }
+  .restore-starter { font-size: 11px; }
+  .import-provider { margin: 20px 20px 21px; padding: 15px; }
+  .import-provider p, .import-review-intro, .import-notice, .import-consent span { font-size: 13px; }
+  .import-provider .field-help, .import-working p, .import-config p { font-size: 12px; }
+  .import-tabs { padding: 0 20px; gap: 5px; }
+  .import-tabs button { font-size: 12px; }
+  .import-tabs button, .import-source-form .field input, .import-source-form textarea { min-width: 0; }
+  .import-consent { padding: 14px; gap: 10px; }
+  .import-item { padding: 17px 12px 2px; }
+  .import-item > legend { max-width: calc(100% - 85px); font-size: 13px; }
+  .import-item-tools { right: 3px; top: -25px; }
+  .import-item-tools .icon-button { height: 28px; width: 27px; }
+  .import-item .prescription-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 12px; }
+  .import-item input, .import-item textarea, .import-item select { font-size: 16px; }
+  .import-review-form .builder-heading { flex-wrap: wrap; gap: 8px; }
+  .import-source-form .modal-actions .button { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .import-tabs button { transition: none; }
+}

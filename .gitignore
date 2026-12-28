@@ -1,0 +1,15 @@
+node_modules/
+data/
+.env
+coverage/
+*.log
+adwa-interest*.csv
+
+.aws/
+.agents/
+.codex/
+.env.*
+!.env.example
+adwa-backup*.tar.gz
+*.sqlite*
+setup-code.txt
