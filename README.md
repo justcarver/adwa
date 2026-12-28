@@ -51,6 +51,8 @@ docker compose exec adwa cat /app/data/setup-code.txt
 
 Run the final command only on a fresh installation after startup. Enter its private code at <http://localhost:3000>. The named `adwa-data` volume holds the database and uploaded images, and survives container replacement. `docker compose down` retains it; `docker compose down -v` deletes it.
 
+The default Node 24 Alpine image omits video tools. After changing `ADWA_AI_VIDEO_ENABLED` in `.env`, run `docker compose up -d --build`. For standalone builds, pass `--build-arg ADWA_AI_VIDEO_ENABLED=true` and also enable the setting at runtime. To refresh the base and installed packages, run `docker compose build --pull --no-cache` followed by `docker compose up -d`.
+
 For access from a phone on your local network, set `ADWA_BIND_ADDRESS=0.0.0.0` in `.env`, restart Compose, and visit `http://<server-LAN-IP>:3000`. For internet access, use an HTTPS reverse proxy, set `ADWA_SECURE_COOKIES=true`, and preserve the original request `Host` and `Origin`. The app rejects cross-origin writes; configure the proxy to forward those headers consistently. Keep initial account setup reachable only by you until you finish creating it.
 
 ## Use the library
@@ -143,7 +145,7 @@ For cloud mode, set `ADWA_AI_MODE=cloud`, an HTTPS `ADWA_AI_BASE_URL`, `ADWA_AI_
 
 Photo import accepts one PNG/JPEG/WebP up to 5 MB. Enable `ADWA_AI_VISION_ENABLED=true` only for a vision-capable model. Images are checked by signature and size, not fully decoded on the server.
 
-Video import accepts public HTTPS YouTube, Instagram, TikTok, and Vimeo links to clips up to five minutes/25 MB. Enable `ADWA_AI_VIDEO_ENABLED=true` and set `ADWA_AI_TRANSCRIPTION_MODEL`. The **same configured provider endpoint** must support both `/audio/transcriptions` and chat completions; a text/vision server alone does not imply transcription support. Docker includes ffmpeg and pinned yt-dlp; direct Node installs need these tools on `PATH`. No cookies or sign-in credentials are used for videos. Downloads pass through a per-import public-address filtering proxy; temporary clips/audio are deleted after processing. Site restrictions and upstream extractor changes can prevent a download. Paste a transcript with its source URL or use screenshots when a clip is unavailable.
+Video import accepts public HTTPS YouTube, Instagram, TikTok, and Vimeo links to clips up to five minutes/25 MB. Enable `ADWA_AI_VIDEO_ENABLED=true` and set `ADWA_AI_TRANSCRIPTION_MODEL`. The **same configured provider endpoint** must support both `/audio/transcriptions` and chat completions; a text/vision server alone does not imply transcription support. Compose installs ffmpeg and yt-dlp from Alpine only when video is enabled. Direct Node installs need these tools on `PATH`. No cookies or sign-in credentials are used for videos. Downloads pass through a per-import public-address filtering proxy; temporary clips/audio are deleted after processing. Site restrictions and upstream extractor changes can prevent a download. Paste a transcript with its source URL or use screenshots when a clip is unavailable.
 
 Video extraction uses spoken audio, so movements or measurements shown only on screen can be missed. Review them against the source or import a screenshot. A video extraction reserves **two** provider requests, one for transcription and one for extraction; other AI extractions reserve one. No automatic retry or background enrichment runs. Already-started requests can still count when a preview is cancelled.
 

@@ -1,23 +1,20 @@
-FROM node:24-bookworm-slim
+FROM docker.io/library/node:24-alpine3.25
 
-ARG YT_DLP_VERSION=2026.10.26
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates ffmpeg python3 python3-venv \
-    && python3 -m venv /opt/video-tools \
-    && /opt/video-tools/bin/pip install --no-cache-dir "yt-dlp[default]==${YT_DLP_VERSION}" \
-    && rm -rf /var/lib/apt/lists/*
-
-# The service runs directly with Node. Keep build tooling out of the runtime.
-RUN /opt/video-tools/bin/pip uninstall -y setuptools pip \
+# Compose enables media dependencies only for installations using video imports.
+ARG ADWA_AI_VIDEO_ENABLED=false
+RUN apk upgrade --no-cache \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
-    && /opt/video-tools/bin/yt-dlp --version \
-    && ffmpeg -version >/dev/null
+        /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+    && case "$ADWA_AI_VIDEO_ENABLED" in \
+        true) apk add --no-cache ffmpeg yt-dlp && yt-dlp --version && ffmpeg -version >/dev/null ;; \
+        false) ;; \
+        *) echo "Set ADWA_AI_VIDEO_ENABLED to true or false" >&2; exit 1 ;; \
+    esac
 
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000 \
-    ADWA_DATA_DIR=/app/data \
-    PATH=/opt/video-tools/bin:$PATH
+    ADWA_DATA_DIR=/app/data
 WORKDIR /app
 
 COPY --chown=node:node package.json package-lock.json ./

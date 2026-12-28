@@ -1,6 +1,9 @@
 services:
   adwa:
-    build: .
+    build:
+      context: .
+      args:
+        ADWA_AI_VIDEO_ENABLED: "${ADWA_AI_VIDEO_ENABLED:-false}"
     init: true
     restart: unless-stopped
     ports:
